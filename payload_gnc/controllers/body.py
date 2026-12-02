@@ -24,14 +24,7 @@ class Body:
         XY = auto()
         XYZ = auto()
 
-    def __init__(self,
-                 goal_position,
-                 initial_position,
-                 goal_margin,
-                 brakes=[0, 0],
-                 n=5,
-                 time=0,
-                 hold_coeff=0.4):
+    def __init__(self, goal_position, initial_position, goal_margin, brakes=[0, 0], n=5, time=0):
 
         # Verboooooooose ––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
 

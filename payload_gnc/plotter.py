@@ -100,16 +100,19 @@ class Plotter:
                                 times=self.times,
                                 data=self.integrals,
                                 color="purple",
-                                label="",
+                                label="Integral",
                                 stepped=False,
                     ),
-                    dict(times=self.times,
-                         data=self.errors,
-                         color="red",
-                         label="Error",
-                         ylabel="[m]",
-                         mmin=-50,
-                         mmax=50), ]
+                    dict(
+                                times=self.times,
+                                data=self.errors,
+                                color="red",
+                                label="Error",
+                                ylabel="[m]",
+                                mmin=-50,
+                                mmax=50,
+                                width=1,
+                    )]
 
     def __define_table_rows(self):
         return [
@@ -233,17 +236,22 @@ class Plotter:
                 label="",
                 ylabel="",
                 stepped=False,
+                width=1.5,
     ):
         if stepped:
             # Requires one more timestamp than data values.
-            ax.step(times, data, where="post", color=color, label=label)
+            ax.step(times, data, where="post", color=color, label=label, linewidth=width)
         else:
-            ax.plot(times, data, color=color, label=label)
+            ax.plot(times, data, color=color, label=label, linewidth=width)
 
         time_line = ax.axvline(
                     self.times[0], color="black", linestyle="--", linewidth=1,
         )
         self.snap.time_lines.append(time_line)
+
+        zero_line = ax.axhline(
+                    y=0, color="black", linestyle="-", linewidth=1.5,
+        )
 
         if mmin is not None and mmax is not None: ax.set_ylim(mmin, mmax)
         ax.set_ylabel(ylabel)
@@ -309,20 +317,23 @@ class Plotter:
 
         self.__plot_cross(ax, pos, text, color="m", marker="v", top=False)
 
-    def __plot_centers(self, ax, center):
+    def __plot_centers(self, ax, center, isNotfirst=True):
         x, y, z, r = np.asarray(center, dtype=float)
         z *= -1
+
+        color = "red"
+        if isNotfirst: color = "orange"
+
         self.__plot_cross(
-                    ax, [x, y, z], f"R = {r:.1f}", color="orange", marker="o", top=False,
+                    ax, [x, y, z], f"R = {r:.1f}", color=color, marker="o", top=False,
         )
 
         angles = np.linspace(0, 2 * np.pi, 200)
-
         ax.plot(
                     x + r * np.cos(angles),
                     y + r * np.sin(angles),
                     np.full_like(angles, z),
-                    color="orange",
+                    color=color,
                     linestyle="--",
                     linewidth=1,
         )
@@ -363,8 +374,8 @@ class Plotter:
         for phase in self.phases[1 :]:
             self.__plot_phases(ax, phase)
 
-        for center in self.centers:
-            self.__plot_centers(ax, center)
+        for isNotfirst, center in enumerate(self.centers):
+            self.__plot_centers(ax, center, isNotfirst)
 
         self.__plot_goals(ax)
 

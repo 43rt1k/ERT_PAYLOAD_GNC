@@ -148,12 +148,15 @@ class Controller(ABC):
 class PID_Rotation(Controller):
 
     def __init__(self, config, dt, max_brake, goal_pos=None):
-        super().__init__(config, "C_C", dt, "m", max_brake, goal_pos)
-        self.min_ang = np.pi / 5
+        super().__init__(config, "PID", dt, "m", max_brake, goal_pos)
+        self.mx_ang = np.pi * (1 / 6)
 
         self.center_pos = None
         self.to_center = None
         self.r = None
+
+        # self.orbit_direction = 1    # +1 clockwise, -1 counterclockwise (NED).
+        self.recovery_active = False
 
         # ––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
 
@@ -163,7 +166,6 @@ class PID_Rotation(Controller):
         distance = np.linalg.norm(self.to_center)
 
         self.error = float(distance - r)
-
 
     def __update_brake_side(self, B: Body):
 
@@ -180,14 +182,25 @@ class PID_Rotation(Controller):
     def __update_extreme(self, B: Body):
         vel = np.asarray(B.vel[: XY], dtype=float)
         speed = np.linalg.norm(vel)
-        distance = np.linalg.norm(self.to_center)
+        dist_to_center = np.linalg.norm(self.to_center)
 
-        cosine = np.clip(np.dot(vel, self.to_center) / (speed * distance), -1.0, 1.0)
-        angle = abs(np.arccos(np.clip(cosine, -1.0, 1.0)))
+        vel_unit = vel / speed
+        to_center_unit = self.to_center / dist_to_center
 
-        if angle > np.pi - self.min_ang:
-            self.brake_command = self.max_brake
-            self._set_brake()
+        dot_vel_center = np.dot(vel_unit, to_center_unit)
+
+        if abs(dot_vel_center) > 0.5: self.recovery_active = True
+        elif abs(dot_vel_center) < 0.2: self.recovery_active = False
+        
+        # print_message(self.VRB_ID, f"Recovery mode: {self.recovery_active}", time=B.time)
+
+        # if self.recovery_active:
+        #     self.brake_command = self.max_brake
+        #     if self.error > 0: self.brake_command *= -1
+
+        #     self._set_brake()
+
+        #     print_message(self.VRB_ID, f"Recovery mode: {self.recovery_active}", time=B.time)
 
     def update(self, B, center_pos, r):
         self._update_error(B, center_pos, r)
@@ -200,25 +213,3 @@ class PID_Rotation(Controller):
         self.__update_brake_side(B)
 
         return self.brake, self.error, self.brake_command, self.integral
-
-    # def __print_init_loops(self):
-    #     if self.vrb_init:
-    #         text = (f"Init: loops=[{', '.join(f'{v:.1f}' for v in self.loops)}]")
-    #         print_message(self.VRB_ID, text)
-
-    # def init(self, body):
-    #     self.r_min = body.minR
-    #     self.__init_loops(body)
-    #     self.__init_center(body)
-
-    #     self.__print_init_loops()
-
-    # def _update_error(self, body):
-
-    #     position = np.asarray(body.state[POS], dtype=float)
-
-    #     distance = np.linalg.norm(position[: 2] - self.center[: 2])
-
-    #     radius = self.loops[0]
-
-    #     return float(distance - radius)

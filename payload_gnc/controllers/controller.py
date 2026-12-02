@@ -15,7 +15,7 @@ from payload_gnc.controllers.body import Body
 
 R_MIN = 150
 INCREASE_COEFF = 1.25
-INIT_CENTER_COEFF = 2.5
+INIT_CENTER_COEFF = 2.1
 OPTIMAL_LOOP_NB = 2
 
 
@@ -105,7 +105,6 @@ class GN_Controller:
 
         self.B = Body(goal_position=np.asarray(config["goal_position"]),
                       initial_position=np.asarray(initial_position),
-                      hold_coeff=config["hold_coeff"],
                       goal_margin=config["goal_margin"])
 
         self.PID_C = PID_Rotation(config["pid_C"],

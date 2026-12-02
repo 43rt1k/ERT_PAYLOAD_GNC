@@ -14,7 +14,7 @@ from payload_gnc.controllers.controller import GN_Controller, FP
 
 class Simulator:
 
-    def __init__(self, aircraft, *, configs, dt, GNC, wind=(0.2, 0.2, 0)):
+    def __init__(self, aircraft, *, configs, dt, GNC):
         self.VRB_ID = "SIM"
         self.vrb_progress = False
 
@@ -30,7 +30,7 @@ class Simulator:
         self.end_time = self.time + self.duration
         self.brake = np.zeros(2)
 
-        self.model = self.__init_model(aircraft, configs, wind)
+        self.model = self.__init_model(aircraft, configs)
         self.state = self.__init_state()
 
     # ––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
@@ -51,7 +51,7 @@ class Simulator:
 
     # ––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
 
-    def __init_model(self, aircraft, configs, wind):
+    def __init_model(self, aircraft, configs):
 
         return gsim.simulator.ParagliderStateDynamics6a(
                     aircraft,
@@ -60,7 +60,7 @@ class Simulator:
                     delta_br=self.__get_br,
                     delta_w=0,
                     rho_air=configs["rho_air"],
-                    v_W2e=wind,
+                    v_W2e=configs["init_wind"],
         )
 
     def __init_state(self):
